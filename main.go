@@ -38,6 +38,9 @@ func main() {
 		if port == "" {
 			port = "8080"
 		}
+		http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprintf(w,"Работает!")
+			})
 		http.ListenAndServe(":"+port, nil)
 	}()
 	for {
