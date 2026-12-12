@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"os"
+	"time"
 )
 
 type aiMessage struct {
@@ -15,7 +17,7 @@ type aiMessage struct {
 
 type aiRequest struct {
 	Model    string      `json:"model"`
-	Messages []aiMessage `json:"messages"`
+	Messages []aiMessage `json:"messages"` // история сообщений
 }
 
 type aiResponse struct {
@@ -44,31 +46,36 @@ func generateText(event string) string {
 
 	jsonData, err := json.Marshal(reqBody)
 	if err != nil {
-		return "Пылесос: " + event
+		log.Println("Ошибка groq:", err)
+		return "Пылесос: " + event //Если токены закончатся или грок упадет, чтоб в тг чисто базовый ответ прилетел
 	}
 
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
 	if err != nil {
+		log.Println("Ошибка groq:", err)
 		return "Пылесос: " + event
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set("Authorization", "Bearer "+apiKey) //пропуск/ api ключ грока
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
+		log.Println("Ошибка groq:", err)
 		return "Пылесос: " + event
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
+		log.Println("Ошибка groq:", err)
 		return "Пылесос: " + event
 	}
 
 	var aiResp aiResponse
 	if err := json.Unmarshal(body, &aiResp); err != nil || len(aiResp.Choices) == 0 {
+		log.Println("Ошибка groq:", err)
 		return "Пылесос: " + event
 	}
 
